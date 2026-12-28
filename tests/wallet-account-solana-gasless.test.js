@@ -71,7 +71,7 @@ function createMockRpcWithRecipientAta () {
   return rpc
 }
 
-function createMockPaymaster (accountAddress = TEST_ACCOUNT_ADDRESS) {
+function createMockPaymaster (accountAddress = TEST_ACCOUNT_ADDRESS, authorityAddress = accountAddress) {
   return {
     getPaymentInstruction: jest.fn().mockImplementation(async ({ fee_token: feeToken = TEST_PAYMASTER_TOKEN } = {}) => {
       const [paymasterTokenAccount] = await findAssociatedTokenPda({
@@ -89,7 +89,7 @@ function createMockPaymaster (accountAddress = TEST_ACCOUNT_ADDRESS) {
       const paymentInstruction = getTransferInstruction({
         source: sourceTokenAccount,
         destination: paymasterTokenAccount,
-        authority: address(accountAddress),
+        authority: address(authorityAddress),
         amount: 5000n
       })
 
@@ -412,8 +412,21 @@ describe('WalletAccountSolanaGasless', () => {
   })
 
   describe('sendTransaction', () => {
+    test("should throw if the paymaster's payment comes from another token account", async () => {
+      // The wallet is the authority, as a delegate of the other account would be.
+      mockPaymaster = createMockPaymaster(TEST_RECIPIENT_ADDRESS, TEST_ACCOUNT_ADDRESS)
+
+      const delegateAccount = new WalletAccountSolanaGasless(TEST_SEED_PHRASE, "0'/0'", TEST_CONFIG)
+
+      await expect(delegateAccount.sendTransaction({ to: TEST_RECIPIENT_ADDRESS, value: 1000000n }))
+        .rejects.toThrow(new ValueError("The paymaster's payment instruction does not pay from the wallet's own token account."))
+      expect(mockPaymaster.signAndSendTransaction).not.toHaveBeenCalled()
+
+      delegateAccount.dispose()
+    })
+
     test('should throw if the transaction does not include the account among its signers', async () => {
-      mockPaymaster = createMockPaymaster(TEST_RECIPIENT_ADDRESS)
+      mockPaymaster = createMockPaymaster(TEST_ACCOUNT_ADDRESS, TEST_RECIPIENT_ADDRESS)
 
       const unsignedAccount = new WalletAccountSolanaGasless(TEST_SEED_PHRASE, "0'/0'", TEST_CONFIG)
 
@@ -871,8 +884,21 @@ describe('WalletAccountSolanaGasless', () => {
   })
 
   describe('signTransaction', () => {
+    test("should throw if the paymaster's payment comes from another token account", async () => {
+      // The wallet is the authority, as a delegate of the other account would be.
+      mockPaymaster = createMockPaymaster(TEST_RECIPIENT_ADDRESS, TEST_ACCOUNT_ADDRESS)
+
+      const delegateAccount = new WalletAccountSolanaGasless(TEST_SEED_PHRASE, "0'/0'", TEST_CONFIG)
+
+      await expect(delegateAccount.signTransaction({ to: TEST_RECIPIENT_ADDRESS, value: 1000000n }))
+        .rejects.toThrow(new ValueError("The paymaster's payment instruction does not pay from the wallet's own token account."))
+      expect(mockPaymaster.signTransaction).not.toHaveBeenCalled()
+
+      delegateAccount.dispose()
+    })
+
     test('should throw if the transaction does not include the account among its signers', async () => {
-      mockPaymaster = createMockPaymaster(TEST_RECIPIENT_ADDRESS)
+      mockPaymaster = createMockPaymaster(TEST_ACCOUNT_ADDRESS, TEST_RECIPIENT_ADDRESS)
 
       const unsignedAccount = new WalletAccountSolanaGasless(TEST_SEED_PHRASE, "0'/0'", TEST_CONFIG)
 

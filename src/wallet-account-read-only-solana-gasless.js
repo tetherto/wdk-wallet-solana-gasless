@@ -542,6 +542,7 @@ export default class WalletAccountReadOnlySolanaGasless extends WalletAccountRea
    * @returns {Promise<GetPaymentInstructionResponse>} The payment info.
    * @throws {ValueError} If the `paymentBufferBps` option is not an integer between 0 and 10000.
    * @throws {ValueError} If the payment instruction is not a recognized SPL transfer to the paymaster token account.
+   * @throws {ValueError} If the payment instruction does not pay from the wallet's own token account.
    */
   async _getTransactionPaymentInfo (transactionMessage, config = {}, maxFee = undefined) {
     const mergedConfig = this._mergeConfig(config)
@@ -572,6 +573,16 @@ export default class WalletAccountReadOnlySolanaGasless extends WalletAccountRea
 
     const paymasterTokenAccount = await this._getPaymasterAssociatedTokenAccount(mergedConfig.paymasterToken.address)
     const quotedAmount = this._getPaymentInstructionAmount(upgradedPaymentInstruction, paymasterTokenAccount)
+
+    // The wallet may be approved to spend from someone else's token account, so the source must be its own.
+    const [walletTokenAccount] = await findAssociatedTokenPda({
+      mint: address(mergedConfig.paymasterToken.address),
+      owner: address(addr),
+      tokenProgram: TOKEN_PROGRAM_ADDRESS
+    })
+    if (upgradedPaymentInstruction.accounts[0].address !== walletTokenAccount) {
+      throw new ValueError("The paymaster's payment instruction does not pay from the wallet's own token account.")
+    }
 
     const paymentAmount = this._padPaymentAmount(quotedAmount, paymentBufferBps, maxFee)
 

@@ -217,6 +217,7 @@ export default class WalletAccountReadOnlySolanaGasless extends WalletAccountRea
      * @returns {Promise<GetPaymentInstructionResponse>} The payment info.
      * @throws {ValueError} If the `paymentBufferBps` option is not an integer between 0 and 10000.
      * @throws {ValueError} If the payment instruction is not a recognized SPL transfer to the paymaster token account.
+     * @throws {ValueError} If the payment instruction does not pay from the wallet's own token account.
      */
     protected _getTransactionPaymentInfo(transactionMessage: TransactionMessage, config?: SolanaGaslessWalletPaymasterConfigOverrides, maxFee?: number | bigint): Promise<GetPaymentInstructionResponse>;
     /**
