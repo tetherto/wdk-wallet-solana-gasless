@@ -71,6 +71,7 @@ export default class WalletAccountReadOnlySolanaGasless extends WalletAccountRea
      * @param {SolanaGaslessWalletPaymasterConfigOverrides} [config] - If set, overrides the given configuration options.
      * @returns {Promise<Omit<TransactionResult, 'hash'>>} The transaction's quotes.
      * @throws {ValueError} If the `paymentBufferBps` option is not an integer between 0 and 10000.
+     * @throws {ValueError} If the paymaster's payment instruction does not pay from the wallet's own token account.
      */
     quoteSendTransaction(tx: SolanaTransaction, config?: SolanaGaslessWalletPaymasterConfigOverrides): Promise<Omit<TransactionResult, "hash">>;
     /**
@@ -81,6 +82,7 @@ export default class WalletAccountReadOnlySolanaGasless extends WalletAccountRea
      * @returns {Promise<Omit<TransferResult, 'hash'>>} The transfer's quotes.
      * @throws {ValueError} If the amount exceeds the representable range.
      * @throws {ValueError} If the `paymentBufferBps` option is not an integer between 0 and 10000.
+     * @throws {ValueError} If the paymaster's payment instruction does not pay from the wallet's own token account.
      */
     quoteTransfer(options: TransferOptions, config?: SolanaGaslessWalletPaymasterConfigOverrides): Promise<Omit<TransferResult, "hash">>;
     /**
@@ -217,6 +219,7 @@ export default class WalletAccountReadOnlySolanaGasless extends WalletAccountRea
      * @returns {Promise<GetPaymentInstructionResponse>} The payment info.
      * @throws {ValueError} If the `paymentBufferBps` option is not an integer between 0 and 10000.
      * @throws {ValueError} If the payment instruction is not a recognized SPL transfer to the paymaster token account.
+     * @throws {ValueError} If the payment instruction does not pay from the wallet's own token account.
      */
     protected _getTransactionPaymentInfo(transactionMessage: TransactionMessage, config?: SolanaGaslessWalletPaymasterConfigOverrides, maxFee?: number | bigint): Promise<GetPaymentInstructionResponse>;
     /**
