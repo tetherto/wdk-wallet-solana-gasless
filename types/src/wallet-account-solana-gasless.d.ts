@@ -114,6 +114,7 @@ export default class WalletAccountSolanaGasless extends WalletAccountReadOnlySol
      * @throws {MaximumFeeExceededError} If the transaction's cost exceeds the maximum transaction fee option.
      * @throws {ValueError} If the transaction doesn't include the account among its signers.
      * @throws {ValueError} If the `paymentBufferBps` option is not an integer between 0 and 10000.
+     * @throws {ValueError} If the paymaster's payment instruction does not pay from the wallet's own token account.
      */
     signTransaction(tx: SolanaTransaction, config?: SolanaGaslessWalletPaymasterConfigOverrides): Promise<FullySignedTransaction>;
     /**
@@ -126,6 +127,7 @@ export default class WalletAccountSolanaGasless extends WalletAccountReadOnlySol
      * @throws {MaximumFeeExceededError} If the transaction's cost exceeds the maximum transaction fee option.
      * @throws {ValueError} If the transaction doesn't include the account among its signers.
      * @throws {ValueError} If the `paymentBufferBps` option is not an integer between 0 and 10000.
+     * @throws {ValueError} If the paymaster's payment instruction does not pay from the wallet's own token account.
      * @note When an already-signed transaction is passed, the paymaster has already co-signed it at sign time, so it is not contacted again and the transaction is broadcast directly to the network. The returned `fee` is decoded from the gasless payment instruction embedded in the signed message, and the `transactionMaxFee` check is re-applied before broadcasting. The `paymasterToken` option must name the same token the transaction was signed with.
      */
     sendTransaction(tx: SolanaTransaction | FullySignedTransaction, config?: SolanaGaslessWalletPaymasterConfigOverrides): Promise<TransactionResult>;
@@ -135,6 +137,7 @@ export default class WalletAccountSolanaGasless extends WalletAccountReadOnlySol
      * @param {SolanaTransaction | FullySignedTransaction} tx - The transaction. Either an unsigned transaction or an already-signed transaction (as returned by `signTransaction`).
      * @param {SolanaGaslessWalletPaymasterConfigOverrides} [config] - If set, overrides the given configuration options.
      * @returns {Promise<Omit<TransactionResult, 'hash'>>} The transaction's quotes.
+     * @throws {ValueError} If the paymaster's payment instruction does not pay from the wallet's own token account.
      * @note When an already-signed transaction is passed, the returned `fee` is decoded from the gasless payment instruction embedded in the signed message (matching `sendTransaction`). The `paymasterToken` option must name the same token the transaction was signed with.
      */
     quoteSendTransaction(tx: SolanaTransaction | FullySignedTransaction, config?: SolanaGaslessWalletPaymasterConfigOverrides): Promise<Omit<TransactionResult, "hash">>;
@@ -149,6 +152,7 @@ export default class WalletAccountSolanaGasless extends WalletAccountReadOnlySol
      * @throws {ValueError} If the transaction doesn't include the account among its signers.
      * @throws {ValueError} If the amount exceeds the representable range.
      * @throws {ValueError} If the `paymentBufferBps` option is not an integer between 0 and 10000.
+     * @throws {ValueError} If the paymaster's payment instruction does not pay from the wallet's own token account.
      */
     transfer({ token, recipient, amount }: TransferOptions, config?: SolanaGaslessWalletPaymasterConfigOverrides): Promise<TransferResult>;
     /**

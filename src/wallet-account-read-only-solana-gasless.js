@@ -225,6 +225,7 @@ export default class WalletAccountReadOnlySolanaGasless extends WalletAccountRea
    * @param {SolanaGaslessWalletPaymasterConfigOverrides} [config] - If set, overrides the given configuration options.
    * @returns {Promise<Omit<TransactionResult, 'hash'>>} The transaction's quotes.
    * @throws {ValueError} If the `paymentBufferBps` option is not an integer between 0 and 10000.
+   * @throws {ValueError} If the paymaster's payment instruction does not pay from the wallet's own token account.
    */
   async quoteSendTransaction (tx, config = {}) {
     const { transactionMaxFee } = this._mergeConfig(config)
@@ -255,6 +256,7 @@ export default class WalletAccountReadOnlySolanaGasless extends WalletAccountRea
    * @returns {Promise<Omit<TransferResult, 'hash'>>} The transfer's quotes.
    * @throws {ValueError} If the amount exceeds the representable range.
    * @throws {ValueError} If the `paymentBufferBps` option is not an integer between 0 and 10000.
+   * @throws {ValueError} If the paymaster's payment instruction does not pay from the wallet's own token account.
    */
   async quoteTransfer ({ token, recipient, amount }, config = {}) {
     const { transferMaxFee } = this._mergeConfig(config)
