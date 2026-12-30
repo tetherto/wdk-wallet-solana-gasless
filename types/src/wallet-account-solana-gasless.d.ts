@@ -179,15 +179,15 @@ export default class WalletAccountSolanaGasless extends WalletAccountReadOnlySol
      */
     private _broadcastSignedTransaction;
     /**
-     * Decodes the gasless payment fee embedded in an already-signed transaction by locating the
-     * SPL token transfer instruction that pays the paymaster's associated token account. The Kora
-     * payment amount is encoded as a `u64` in that instruction, so the fee can be recovered from
+     * Decodes the gasless payment fee embedded in an already-signed transaction by adding up the
+     * SPL token transfer instructions that pay the paymaster's associated token account. The Kora
+     * payment amount is encoded as a `u64` in each instruction, so the fee can be recovered from
      * the signed message without contacting the paymaster.
      *
      * @private
      * @param {FullySignedTransaction} signedTransaction - The signed transaction.
      * @param {string} [paymasterTokenAddress] - The paymaster fee token mint used by the signed transaction.
-     * @returns {Promise<bigint>} The gasless payment amount (in the paymaster token's base units).
+     * @returns {Promise<bigint>} The total paid to the paymaster (in the paymaster token's base units).
      * @throws {ProviderRequiredError} If the wallet is not connected to a provider.
      * @throws {NoSuchElementError} If the signed transaction carries no payment instruction for the given paymaster token.
      */
