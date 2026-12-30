@@ -144,6 +144,7 @@ jest.unstable_mockModule('@solana/kora', () => ({
 
 const {
   default: WalletManagerSolanaGasless,
+  AssertionError,
   DisposalError,
   ValueError,
   WalletAccountReadOnlySolanaGasless,
@@ -884,6 +885,29 @@ describe('WalletAccountSolanaGasless', () => {
   })
 
   describe('signTransaction', () => {
+    test('should throw if the paymaster returns a different transaction from the one the wallet signed', async () => {
+      const otherTransaction = await account.signTransaction({ to: TEST_RECIPIENT_ADDRESS, value: 1n })
+
+      mockPaymaster.signTransaction.mockResolvedValueOnce({
+        signed_transaction: getBase64EncodedWireTransaction(otherTransaction),
+        signer_pubkey: TEST_PAYMASTER_ADDRESS
+      })
+
+      const signing = account.signTransaction({ to: '9CXtfmGEtfjmtPKnq2QZcRzCiMzE9T8NQfRicJZetvk2', value: 1000000n })
+
+      await expect(signing).rejects.toThrow(AssertionError)
+      await expect(signing).rejects.toThrow('The paymaster returned a different transaction from the one the wallet signed.')
+    })
+
+    test('should return the transaction the wallet signed, with the paymaster signature added', async () => {
+      const signedTx = await account.signTransaction({ to: '9CXtfmGEtfjmtPKnq2QZcRzCiMzE9T8NQfRicJZetvk2', value: 1000000n })
+
+      const { transaction } = mockPaymaster.signTransaction.mock.calls.at(-1)[0]
+      const { messageBytes } = getTransactionDecoder().decode(getBase64Encoder().encode(transaction))
+
+      expect(Array.from(signedTx.messageBytes)).toEqual(Array.from(messageBytes))
+    })
+
     test("should throw if the paymaster's payment comes from another token account", async () => {
       // The wallet is the authority, as a delegate of the other account would be.
       mockPaymaster = createMockPaymaster(TEST_RECIPIENT_ADDRESS, TEST_ACCOUNT_ADDRESS)
