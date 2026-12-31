@@ -79,6 +79,8 @@ const config = {
 
 `provider` and `paymasterUrl` may also be arrays. When arrays are provided, the wallet uses failover behavior and retries requests against the configured providers.
 
+`signTransaction` does not support Kora paymasters with Lighthouse assertions enabled (`[kora.lighthouse]`). They add an instruction to the transaction before signing it, which invalidates the wallet's signature, so `signTransaction` throws an `AssertionError`. `sendTransaction` and `transfer` are not affected.
+
 ### Fee Payment Buffer
 
 Kora quotes the fee with one oracle price and checks the payment against a fresh price when it signs the transaction, with no tolerance. If the price moves against the user in between, the transaction is rejected with `Insufficient token payment`. Set `paymentBufferBps` to pay a margin on top of the quote, so the payment still covers the fee at signing time:
