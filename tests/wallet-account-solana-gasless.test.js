@@ -19,7 +19,7 @@ import { describe, test, expect, beforeEach, afterEach, jest } from '@jest/globa
 import { MaximumFeeExceededError, NoSuchElementError } from '@tetherto/wdk-wallet'
 
 import { getBase64EncodedWireTransaction, getTransactionDecoder, isFullySignedTransaction } from '@solana/transactions'
-import { address, appendTransactionMessageInstructions, compileTransaction, createTransactionMessage, getBase64Encoder, getCompiledTransactionMessageDecoder, getU64Decoder, pipe, setTransactionMessageFeePayer, setTransactionMessageLifetimeUsingBlockhash } from '@solana/kit'
+import { address, appendTransactionMessageInstructions, compileTransaction, createNoopSigner, createTransactionMessage, getBase64Encoder, getCompiledTransactionMessageDecoder, getU64Decoder, pipe, setTransactionMessageFeePayer, setTransactionMessageLifetimeUsingBlockhash } from '@solana/kit'
 import { findAssociatedTokenPda, getTransferInstruction, TOKEN_PROGRAM_ADDRESS } from '@solana-program/token'
 
 const TEST_SEED_PHRASE =
@@ -137,7 +137,7 @@ async function createSignedTransactionPaying (amounts) {
     (message) => setTransactionMessageFeePayer(address(TEST_PAYMASTER_ADDRESS), message),
     (message) => setTransactionMessageLifetimeUsingBlockhash({ blockhash: '6JbYxigC1rn83PMHZait5FHHpC3YqUMacnVJWFwfoayQ', lastValidBlockHeight: 1000000n }, message),
     (message) => appendTransactionMessageInstructions(
-      amounts.map((amount) => getTransferInstruction({ source, destination, authority: address(TEST_ACCOUNT_ADDRESS), amount })),
+      amounts.map((amount) => getTransferInstruction({ source, destination, authority: createNoopSigner(address(TEST_ACCOUNT_ADDRESS)), amount })),
       message
     )
   )
