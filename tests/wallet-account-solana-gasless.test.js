@@ -906,6 +906,7 @@ describe('WalletAccountSolanaGasless', () => {
       const { messageBytes } = getTransactionDecoder().decode(getBase64Encoder().encode(transaction))
 
       expect(Array.from(signedTx.messageBytes)).toEqual(Array.from(messageBytes))
+      expect(Array.from(signedTx.signatures[TEST_PAYMASTER_ADDRESS])).toEqual(new Array(64).fill(1))
     })
 
     test("should throw if the paymaster's payment comes from another token account", async () => {
