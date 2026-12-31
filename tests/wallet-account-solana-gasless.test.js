@@ -16,10 +16,10 @@
 
 import { describe, test, expect, beforeEach, afterEach, jest } from '@jest/globals'
 
-import { NoSuchElementError } from '@tetherto/wdk-wallet'
+import { MaximumFeeExceededError, NoSuchElementError } from '@tetherto/wdk-wallet'
 
 import { getBase64EncodedWireTransaction, getTransactionDecoder, isFullySignedTransaction } from '@solana/transactions'
-import { address, getBase64Encoder, getCompiledTransactionMessageDecoder, getU64Decoder } from '@solana/kit'
+import { address, appendTransactionMessageInstructions, compileTransaction, createNoopSigner, createTransactionMessage, getBase64Encoder, getCompiledTransactionMessageDecoder, getU64Decoder, pipe, setTransactionMessageFeePayer, setTransactionMessageLifetimeUsingBlockhash } from '@solana/kit'
 import { findAssociatedTokenPda, getTransferInstruction, TOKEN_PROGRAM_ADDRESS } from '@solana-program/token'
 
 const TEST_SEED_PHRASE =
@@ -124,6 +124,30 @@ function decodePaymentAmount (encodedTransaction) {
   const { staticAccounts, instructions } = getCompiledTransactionMessageDecoder().decode(messageBytes)
   const paymentInstruction = instructions.findLast(({ programAddressIndex }) => staticAccounts[programAddressIndex] === TOKEN_PROGRAM_ADDRESS)
   return getU64Decoder().decode(paymentInstruction.data, 1)
+}
+
+// A fully signed transaction that pays the paymaster once for each amount.
+async function createSignedTransactionPaying (amounts) {
+  const mint = address(TEST_PAYMASTER_TOKEN)
+  const [destination] = await findAssociatedTokenPda({ mint, owner: address(TEST_PAYMASTER_ADDRESS), tokenProgram: TOKEN_PROGRAM_ADDRESS })
+  const [source] = await findAssociatedTokenPda({ mint, owner: address(TEST_ACCOUNT_ADDRESS), tokenProgram: TOKEN_PROGRAM_ADDRESS })
+
+  const transactionMessage = pipe(
+    createTransactionMessage({ version: 0 }),
+    (message) => setTransactionMessageFeePayer(address(TEST_PAYMASTER_ADDRESS), message),
+    (message) => setTransactionMessageLifetimeUsingBlockhash({ blockhash: '6JbYxigC1rn83PMHZait5FHHpC3YqUMacnVJWFwfoayQ', lastValidBlockHeight: 1000000n }, message),
+    (message) => appendTransactionMessageInstructions(
+      amounts.map((amount) => getTransferInstruction({ source, destination, authority: createNoopSigner(address(TEST_ACCOUNT_ADDRESS)), amount })),
+      message
+    )
+  )
+
+  const transaction = compileTransaction(transactionMessage)
+
+  return {
+    ...transaction,
+    signatures: Object.fromEntries(Object.keys(transaction.signatures).map((signer) => [signer, new Uint8Array(64).fill(1)]))
+  }
 }
 
 let mockRpc
@@ -823,6 +847,43 @@ describe('WalletAccountSolanaGasless', () => {
       await expect(sending).rejects.toThrow(NoSuchElementError)
       await expect(sending).rejects.toThrow('No gasless payment instruction found for the given paymaster token.')
       expect(mockRpc.sendTransaction).not.toHaveBeenCalled()
+    })
+  })
+
+  describe('already-signed transactions that pay the paymaster more than once', () => {
+    test('should quote the total of every payment', async () => {
+      const signedTx = await createSignedTransactionPaying([5000n, 7000n])
+
+      const { fee } = await account.quoteSendTransaction(signedTx)
+
+      expect(fee).toBe(12000n)
+    })
+
+    test('should check the total of every payment against transactionMaxFee and not broadcast', async () => {
+      mockRpc.sendTransaction = jest.fn().mockReturnValue({
+        send: jest.fn().mockResolvedValue('signed-broadcast-sig')
+      })
+
+      const signedTx = await createSignedTransactionPaying([5000n, 7000n])
+
+      const sending = account.sendTransaction(signedTx, { transactionMaxFee: 11999n })
+
+      await expect(sending).rejects.toThrow(MaximumFeeExceededError)
+      await expect(sending).rejects.toThrow('Exceeded maximum fee cost for transaction operation.')
+      expect(mockRpc.sendTransaction).not.toHaveBeenCalled()
+    })
+
+    test('should send when the total of every payment equals transactionMaxFee', async () => {
+      mockRpc.sendTransaction = jest.fn().mockReturnValue({
+        send: jest.fn().mockResolvedValue('signed-broadcast-sig')
+      })
+
+      const signedTx = await createSignedTransactionPaying([5000n, 7000n])
+
+      const result = await account.sendTransaction(signedTx, { transactionMaxFee: 12000n })
+
+      expect(result).toEqual({ hash: 'signed-broadcast-sig', fee: 12000n })
+      expect(mockRpc.sendTransaction).toHaveBeenCalledWith(getBase64EncodedWireTransaction(signedTx), { encoding: 'base64' })
     })
   })
 

@@ -129,7 +129,7 @@ export default class WalletAccountSolanaGasless extends WalletAccountReadOnlySol
      * @throws {ValueError} If the transaction doesn't include the account among its signers.
      * @throws {ValueError} If the `paymentBufferBps` option is not an integer between 0 and 10000.
      * @throws {ValueError} If the paymaster's payment instruction does not pay from the wallet's own token account.
-     * @note When an already-signed transaction is passed, the paymaster has already co-signed it at sign time, so it is not contacted again and the transaction is broadcast directly to the network. The returned `fee` is decoded from the gasless payment instruction embedded in the signed message, and the `transactionMaxFee` check is re-applied before broadcasting. The `paymasterToken` option must name the same token the transaction was signed with.
+     * @note When an already-signed transaction is passed, the paymaster has already co-signed it at sign time, so it is not contacted again and the transaction is broadcast directly to the network. The returned `fee` is the total of every transfer to the paymaster's token account in the signed message, and the `transactionMaxFee` check is re-applied to that total before broadcasting. It can be higher than the quote for the unsigned transaction if that transaction already pays the paymaster. The `paymasterToken` option must name the same token the transaction was signed with.
      */
     sendTransaction(tx: SolanaTransaction | FullySignedTransaction, config?: SolanaGaslessWalletPaymasterConfigOverrides): Promise<TransactionResult>;
     /**
@@ -139,7 +139,7 @@ export default class WalletAccountSolanaGasless extends WalletAccountReadOnlySol
      * @param {SolanaGaslessWalletPaymasterConfigOverrides} [config] - If set, overrides the given configuration options.
      * @returns {Promise<Omit<TransactionResult, 'hash'>>} The transaction's quotes.
      * @throws {ValueError} If the paymaster's payment instruction does not pay from the wallet's own token account.
-     * @note When an already-signed transaction is passed, the returned `fee` is decoded from the gasless payment instruction embedded in the signed message (matching `sendTransaction`). The `paymasterToken` option must name the same token the transaction was signed with.
+     * @note When an already-signed transaction is passed, the returned `fee` is the total of every transfer to the paymaster's token account in the signed message (matching `sendTransaction`). It can be higher than the quote for the unsigned transaction if that transaction already pays the paymaster. The `paymasterToken` option must name the same token the transaction was signed with.
      */
     quoteSendTransaction(tx: SolanaTransaction | FullySignedTransaction, config?: SolanaGaslessWalletPaymasterConfigOverrides): Promise<Omit<TransactionResult, "hash">>;
     /**
@@ -180,15 +180,15 @@ export default class WalletAccountSolanaGasless extends WalletAccountReadOnlySol
      */
     private _broadcastSignedTransaction;
     /**
-     * Decodes the gasless payment fee embedded in an already-signed transaction by locating the
-     * SPL token transfer instruction that pays the paymaster's associated token account. The Kora
-     * payment amount is encoded as a `u64` in that instruction, so the fee can be recovered from
+     * Decodes the gasless payment fee embedded in an already-signed transaction by adding up the
+     * SPL token transfer instructions that pay the paymaster's associated token account. The Kora
+     * payment amount is encoded as a `u64` in each instruction, so the fee can be recovered from
      * the signed message without contacting the paymaster.
      *
      * @private
      * @param {FullySignedTransaction} signedTransaction - The signed transaction.
      * @param {string} [paymasterTokenAddress] - The paymaster fee token mint used by the signed transaction.
-     * @returns {Promise<bigint>} The gasless payment amount (in the paymaster token's base units).
+     * @returns {Promise<bigint>} The total paid to the paymaster (in the paymaster token's base units).
      * @throws {ProviderRequiredError} If the wallet is not connected to a provider.
      * @throws {NoSuchElementError} If the signed transaction carries no payment instruction for the given paymaster token.
      */
