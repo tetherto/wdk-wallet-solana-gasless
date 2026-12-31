@@ -16,7 +16,7 @@
 
 import { describe, test, expect, beforeEach, afterEach, jest } from '@jest/globals'
 
-import { NoSuchElementError } from '@tetherto/wdk-wallet'
+import { MaximumFeeExceededError, NoSuchElementError } from '@tetherto/wdk-wallet'
 
 import { getBase64EncodedWireTransaction, getTransactionDecoder, isFullySignedTransaction } from '@solana/transactions'
 import { address, appendTransactionMessageInstructions, compileTransaction, createTransactionMessage, getBase64Encoder, getCompiledTransactionMessageDecoder, getU64Decoder, pipe, setTransactionMessageFeePayer, setTransactionMessageLifetimeUsingBlockhash } from '@solana/kit'
@@ -865,8 +865,10 @@ describe('WalletAccountSolanaGasless', () => {
 
       const signedTx = await createSignedTransactionPaying([5000n, 7000n])
 
-      await expect(account.sendTransaction(signedTx, { transactionMaxFee: 11999n }))
-        .rejects.toThrow('Exceeded maximum fee cost for transaction operation.')
+      const sending = account.sendTransaction(signedTx, { transactionMaxFee: 11999n })
+
+      await expect(sending).rejects.toThrow(MaximumFeeExceededError)
+      await expect(sending).rejects.toThrow('Exceeded maximum fee cost for transaction operation.')
       expect(mockRpc.sendTransaction).not.toHaveBeenCalled()
     })
 
@@ -880,6 +882,7 @@ describe('WalletAccountSolanaGasless', () => {
       const result = await account.sendTransaction(signedTx, { transactionMaxFee: 12000n })
 
       expect(result).toEqual({ hash: 'signed-broadcast-sig', fee: 12000n })
+      expect(mockRpc.sendTransaction).toHaveBeenCalledWith(getBase64EncodedWireTransaction(signedTx), { encoding: 'base64' })
     })
   })
 
