@@ -251,7 +251,7 @@ export default class WalletAccountSolanaGasless extends WalletAccountReadOnlySol
    * @throws {ValueError} If the transaction doesn't include the account among its signers.
    * @throws {ValueError} If the `paymentBufferBps` option is not an integer between 0 and 10000.
    * @throws {ValueError} If the paymaster's payment instruction does not pay from the wallet's own token account.
-   * @note When an already-signed transaction is passed, the paymaster has already co-signed it at sign time, so it is not contacted again and the transaction is broadcast directly to the network. The returned `fee` is decoded from the gasless payment instruction embedded in the signed message, and the `transactionMaxFee` check is re-applied before broadcasting. The `paymasterToken` option must name the same token the transaction was signed with.
+   * @note When an already-signed transaction is passed, the paymaster has already co-signed it at sign time, so it is not contacted again and the transaction is broadcast directly to the network. The returned `fee` is the total of every transfer to the paymaster's token account in the signed message, and the `transactionMaxFee` check is re-applied to that total before broadcasting. It can be higher than the quote for the unsigned transaction if that transaction already pays the paymaster. The `paymasterToken` option must name the same token the transaction was signed with.
    */
   async sendTransaction (tx, config = {}) {
     this._guardDisposed()
@@ -295,7 +295,7 @@ export default class WalletAccountSolanaGasless extends WalletAccountReadOnlySol
    * @param {SolanaGaslessWalletPaymasterConfigOverrides} [config] - If set, overrides the given configuration options.
    * @returns {Promise<Omit<TransactionResult, 'hash'>>} The transaction's quotes.
    * @throws {ValueError} If the paymaster's payment instruction does not pay from the wallet's own token account.
-   * @note When an already-signed transaction is passed, the returned `fee` is decoded from the gasless payment instruction embedded in the signed message (matching `sendTransaction`). The `paymasterToken` option must name the same token the transaction was signed with.
+   * @note When an already-signed transaction is passed, the returned `fee` is the total of every transfer to the paymaster's token account in the signed message (matching `sendTransaction`). It can be higher than the quote for the unsigned transaction if that transaction already pays the paymaster. The `paymasterToken` option must name the same token the transaction was signed with.
    */
   async quoteSendTransaction (tx, config = {}) {
     if (this._isSignedTransaction(tx)) {
