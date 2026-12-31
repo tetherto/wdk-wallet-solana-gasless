@@ -203,6 +203,8 @@ export default class WalletAccountSolanaGasless extends WalletAccountReadOnlySol
      */
     protected _isSignedTransaction(tx: SolanaTransaction | FullySignedTransaction): tx is FullySignedTransaction;
     /** @private */
+    private static _areBytesEqual;
+    /** @private */
     private _signTransactionMessage;
     /** @private */
     private _guardDisposed;
