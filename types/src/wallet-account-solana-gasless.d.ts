@@ -115,6 +115,7 @@ export default class WalletAccountSolanaGasless extends WalletAccountReadOnlySol
      * @throws {ValueError} If the transaction doesn't include the account among its signers.
      * @throws {ValueError} If the `paymentBufferBps` option is not an integer between 0 and 10000.
      * @throws {ValueError} If the paymaster's payment instruction does not pay from the wallet's own token account.
+     * @throws {AssertionError} If the paymaster returns a different transaction from the one the wallet signed.
      */
     signTransaction(tx: SolanaTransaction, config?: SolanaGaslessWalletPaymasterConfigOverrides): Promise<FullySignedTransaction>;
     /**
@@ -201,6 +202,8 @@ export default class WalletAccountSolanaGasless extends WalletAccountReadOnlySol
      * @returns {tx is FullySignedTransaction} True if the value is a signed transaction.
      */
     protected _isSignedTransaction(tx: SolanaTransaction | FullySignedTransaction): tx is FullySignedTransaction;
+    /** @private */
+    private static _areBytesEqual;
     /** @private */
     private _signTransactionMessage;
     /** @private */

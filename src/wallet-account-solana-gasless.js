@@ -14,7 +14,7 @@
 
 'use strict'
 
-import { DisposalError, MaximumFeeExceededError, NoSuchElementError, ProviderRequiredError } from '@tetherto/wdk-wallet'
+import { AssertionError, DisposalError, MaximumFeeExceededError, NoSuchElementError, ProviderRequiredError } from '@tetherto/wdk-wallet'
 
 import { PrivateKeySignerSolana, SeedSignerSolana } from '@tetherto/wdk-wallet-solana/signers'
 
@@ -214,6 +214,7 @@ export default class WalletAccountSolanaGasless extends WalletAccountReadOnlySol
    * @throws {ValueError} If the transaction doesn't include the account among its signers.
    * @throws {ValueError} If the `paymentBufferBps` option is not an integer between 0 and 10000.
    * @throws {ValueError} If the paymaster's payment instruction does not pay from the wallet's own token account.
+   * @throws {AssertionError} If the paymaster returns a different transaction from the one the wallet signed.
    */
   async signTransaction (tx, config = {}) {
     this._guardDisposed()
@@ -234,6 +235,12 @@ export default class WalletAccountSolanaGasless extends WalletAccountReadOnlySol
     })
 
     const fullySignedTransaction = getTransactionDecoder().decode(getBase64Encoder().encode(signedTransaction))
+
+    // The paymaster may only add its signature: the message must be the one the wallet signed.
+    const { messageBytes } = getTransactionDecoder().decode(getBase64Encoder().encode(encodedTransaction))
+    if (!WalletAccountSolanaGasless._areBytesEqual(fullySignedTransaction.messageBytes, messageBytes)) {
+      throw new AssertionError('The paymaster returned a different transaction from the one the wallet signed.')
+    }
 
     assertIsFullySignedTransaction(fullySignedTransaction)
 
@@ -460,6 +467,11 @@ export default class WalletAccountSolanaGasless extends WalletAccountReadOnlySol
       typeof tx === 'object' &&
       tx.messageBytes !== undefined &&
       tx.signatures !== undefined
+  }
+
+  /** @private */
+  static _areBytesEqual (a, b) {
+    return a.length === b.length && a.every((byte, i) => byte === b[i])
   }
 
   /** @private */
