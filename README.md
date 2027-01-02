@@ -81,7 +81,14 @@ const config = {
 
 `signTransaction` does not support Kora paymasters with Lighthouse assertions enabled (`[kora.lighthouse]`). They add an instruction to the transaction before signing it, which invalidates the wallet's signature, so `signTransaction` throws an `AssertionError`. `sendTransaction` and `transfer` are not affected.
 
-`sendTransaction` and `transfer` return as soon as Kora has sent the transaction to the network and have its signature; they do not wait for confirmation. Use `waitForTransaction(hash)` to wait for the transaction to reach your desired commitment and check its `success` field. If the transaction already was sent but confirmation fails, the signature is still returned and the transaction can be looked up, avoiding a duplicate payment on retry.
+### Waiting for Confirmation
+
+`sendTransaction` and `transfer` return the transaction's hash as soon as it has been sent, before it is confirmed. To find out whether it succeeded, call `waitForTransaction(hash)`, or `waitForTransaction(hash, { target: 'final' })` to wait for finality, and check `success`. This needs a `provider`.
+
+- If `waitForTransaction` throws a `TimeoutError` or a network error, the transaction may still succeed. It can land until its blockhash expires (150 blocks), so look the hash up again after a couple of minutes before sending another one. A transaction that uses a durable nonce does not expire this way.
+- If `sendTransaction` or `transfer` throws a network or Kora error, the transaction may still have been sent, and there is no hash to look up. Wait a couple of minutes here too, then check the account's balance or history before sending another one.
+- Wait for a transaction to be confirmed before sending an identical one. Two identical ones sent within a few seconds can be the same transaction: both calls return the same hash, and only one payment is made.
+- Returning before confirmation needs Kora 2.2.0-beta.8 or later. Older servers still wait for confirmation, and throw without a hash if that fails.
 
 ### Fee Payment Buffer
 
