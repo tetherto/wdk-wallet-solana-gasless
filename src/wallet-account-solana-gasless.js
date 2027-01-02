@@ -258,6 +258,7 @@ export default class WalletAccountSolanaGasless extends WalletAccountReadOnlySol
    * @throws {ValueError} If the transaction doesn't include the account among its signers.
    * @throws {ValueError} If the `paymentBufferBps` option is not an integer between 0 and 10000.
    * @throws {ValueError} If the paymaster's payment instruction does not pay from the wallet's own token account.
+   * @note Returns once the transaction has been sent, before it is confirmed. Use `waitForTransaction(hash)` and check `success` to find out whether it succeeded. Wait for that before sending an identical transaction: two sent within a few seconds can be the same one, so only one payment is made.
    * @note When an already-signed transaction is passed, the paymaster has already co-signed it at sign time, so it is not contacted again and the transaction is broadcast directly to the network. The returned `fee` is the total of every transfer to the paymaster's token account in the signed message, and the `transactionMaxFee` check is re-applied to that total before broadcasting. It can be higher than the quote for the unsigned transaction if that transaction already pays the paymaster. The `paymasterToken` option must name the same token the transaction was signed with.
    */
   async sendTransaction (tx, config = {}) {
@@ -287,10 +288,7 @@ export default class WalletAccountSolanaGasless extends WalletAccountReadOnlySol
 
     const encodedTransaction = await this._signTransactionMessage(transactionMessage)
 
-    const { signature: hash } = await this._paymaster.signAndSendTransaction({
-      transaction: encodedTransaction,
-      signer_key: this._config.paymasterAddress
-    })
+    const { signature: hash } = await this._sendSignedTransaction(encodedTransaction)
 
     return { hash, fee }
   }
@@ -327,6 +325,7 @@ export default class WalletAccountSolanaGasless extends WalletAccountReadOnlySol
    * @throws {ValueError} If the amount exceeds the representable range.
    * @throws {ValueError} If the `paymentBufferBps` option is not an integer between 0 and 10000.
    * @throws {ValueError} If the paymaster's payment instruction does not pay from the wallet's own token account.
+   * @note Returns once the transaction has been sent, before it is confirmed. Use `waitForTransaction(hash)` and check `success` to find out whether it succeeded. Wait for that before sending an identical transaction: two sent within a few seconds can be the same one, so only one payment is made.
    */
   async transfer ({ token, recipient, amount }, config = {}) {
     this._guardDisposed()
@@ -343,10 +342,7 @@ export default class WalletAccountSolanaGasless extends WalletAccountReadOnlySol
 
     const encodedTransaction = await this._signTransactionMessage(transactionMessage)
 
-    const { signature: hash } = await this._paymaster.signAndSendTransaction({
-      transaction: encodedTransaction,
-      signer_key: this._config.paymasterAddress
-    })
+    const { signature: hash } = await this._sendSignedTransaction(encodedTransaction)
 
     return { hash, fee }
   }
@@ -474,6 +470,24 @@ export default class WalletAccountSolanaGasless extends WalletAccountReadOnlySol
   /** @private */
   static _areBytesEqual (a, b) {
     return a.length === b.length && a.every((byte, i) => byte === b[i])
+  }
+
+  /**
+   * Asks the paymaster to co-sign and broadcast a wallet-signed transaction. `respond_after: 'sent'`
+   * makes Kora return the signature as soon as the RPC node accepts the transaction instead of
+   * waiting for confirmation, so a confirmation failure cannot leave the caller without a signature
+   * for a transaction that may already have been sent. Older Kora servers ignore the option.
+   *
+   * @private
+   * @param {string} encodedTransaction - The base64-encoded wire transaction to broadcast.
+   * @returns {Promise<{ signature: string }>} The transaction signature.
+   */
+  async _sendSignedTransaction (encodedTransaction) {
+    return await this._paymaster.signAndSendTransaction({
+      transaction: encodedTransaction,
+      signer_key: this._config.paymasterAddress,
+      respond_after: 'sent'
+    })
   }
 
   /** @private */

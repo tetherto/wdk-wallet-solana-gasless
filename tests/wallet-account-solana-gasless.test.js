@@ -754,6 +754,21 @@ describe('WalletAccountSolanaGasless', () => {
         )
     })
 
+    test('should return the transaction signature once Kora has sent the transaction, without waiting for confirmation', async () => {
+        const result = await account.sendTransaction({
+          to: TEST_RECIPIENT_ADDRESS,
+          value: 1000000n
+        })
+
+        expect(mockPaymaster.signAndSendTransaction).toHaveBeenCalledTimes(1)
+        expect(mockPaymaster.signAndSendTransaction).toHaveBeenCalledWith({
+          transaction: 'AgAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAADEla2PXBlRIfeyi6qvAfiCTY4MsQrviaIi3PeEgI4ktxE9j69CWEx+uOG+yvGNvlOV1Ci5kmYWPg00AOGEQMwMgAIAAgex50d8Np37a9HpYySMW+7FKAu5KmMS88QibIo8envDySsscVws8k21fpWkTfNMtCTeJGDobE9uvnumK1dIMN4ZFCx0QgXqlc/5UgVYYckMhNAc0ttjwDEOQ/ViFuN1iWA5Itbh5YQ8EumAfmOUeVRzI/h293Wv08BTXjpZJHA6/mrPZb1pAlhAT+18zcwUjuhXgxGr8KMLIlP4YyHOyuWbAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAG3fbh12Whk9nL4UbO63msHLSF7V9bN5E6jPWFfv8AqfgxWP2iPQaG+B6WewJxZKfNcOCZaDhmZ3ULalZfD+YiAgUCAQMMAgAAAEBCDwAAAAAABgMEAgEJA4gTAAAAAAAAAA==',
+          signer_key: TEST_PAYMASTER_ADDRESS,
+          respond_after: 'sent'
+        })
+        expect(result).toEqual({ hash: DUMMY_SIGNATURE, fee: 5000n })
+    })
+
     test('should broadcast an already-signed transaction', async () => {
       mockRpc.sendTransaction = jest.fn().mockReturnValue({
         send: jest.fn().mockResolvedValue('signed-broadcast-sig')
@@ -1343,6 +1358,22 @@ describe('WalletAccountSolanaGasless', () => {
           fee: 5000n
         })
         expect(mockPaymaster.signAndSendTransaction).toHaveBeenCalled()
+    })
+
+    test('should return the transfer signature once Kora has sent the transaction, without waiting for confirmation', async () => {
+        const result = await account.transfer({
+          token: TEST_PAYMASTER_TOKEN,
+          recipient: TEST_RECIPIENT_ADDRESS,
+          amount: 1000000n
+        })
+
+        expect(mockPaymaster.signAndSendTransaction).toHaveBeenCalledTimes(1)
+        expect(mockPaymaster.signAndSendTransaction).toHaveBeenCalledWith({
+          transaction: 'AgAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAADQri89TPpJQW1TnrXHS1bXVpYipIWBVNm1j+0vsQX2XgKZp/KpSz7dqWcNRLvk++UJOGJu6DknJ5Edj7AmwV4JgAIBAQax50d8Np37a9HpYySMW+7FKAu5KmMS88QibIo8envDySsscVws8k21fpWkTfNMtCTeJGDobE9uvnumK1dIMN4ZFCx0QgXqlc/5UgVYYckMhNAc0ttjwDEOQ/ViFuN1iWBqz2W9aQJYQE/tfM3MFI7oV4MRq/CjCyJT+GMhzsrlm/cIpzOfuXbvO9tFYjKiPNyDK8onQq3CLVKaO5O9ibVoBt324ddloZPZy+FGzut5rBy0he1fWzeROoz1hX7/AKn4MVj9oj0GhvgelnsCcWSnzXDgmWg4Zmd1C2pWXw/mIgIFAwMEAQkDQEIPAAAAAAAFAwMCAQkDiBMAAAAAAAAA',
+          signer_key: TEST_PAYMASTER_ADDRESS,
+          respond_after: 'sent'
+        })
+        expect(result).toEqual({ hash: DUMMY_SIGNATURE, fee: 5000n })
     })
   })
 
