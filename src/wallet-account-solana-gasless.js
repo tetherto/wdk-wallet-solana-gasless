@@ -287,10 +287,7 @@ export default class WalletAccountSolanaGasless extends WalletAccountReadOnlySol
 
     const encodedTransaction = await this._signTransactionMessage(transactionMessage)
 
-    const { signature: hash } = await this._paymaster.signAndSendTransaction({
-      transaction: encodedTransaction,
-      signer_key: this._config.paymasterAddress
-    })
+    const { signature: hash } = await this._sendSignedTransaction(encodedTransaction)
 
     return { hash, fee }
   }
@@ -343,10 +340,7 @@ export default class WalletAccountSolanaGasless extends WalletAccountReadOnlySol
 
     const encodedTransaction = await this._signTransactionMessage(transactionMessage)
 
-    const { signature: hash } = await this._paymaster.signAndSendTransaction({
-      transaction: encodedTransaction,
-      signer_key: this._config.paymasterAddress
-    })
+    const { signature: hash } = await this._sendSignedTransaction(encodedTransaction)
 
     return { hash, fee }
   }
@@ -474,6 +468,24 @@ export default class WalletAccountSolanaGasless extends WalletAccountReadOnlySol
   /** @private */
   static _areBytesEqual (a, b) {
     return a.length === b.length && a.every((byte, i) => byte === b[i])
+  }
+
+  /**
+   * Asks the paymaster to co-sign and broadcast a wallet-signed transaction. `respond_after: 'sent'`
+   * makes Kora return the signature as soon as the RPC node accepts the transaction instead of
+   * waiting for confirmation, so a confirmation failure cannot leave the caller without a signature
+   * for a transaction that may already have been sent. Older Kora servers ignore the option.
+   *
+   * @private
+   * @param {string} encodedTransaction - The base64-encoded wire transaction to broadcast.
+   * @returns {Promise<{ signature: string }>} The transaction signature.
+   */
+  async _sendSignedTransaction (encodedTransaction) {
+    return await this._paymaster.signAndSendTransaction({
+      transaction: encodedTransaction,
+      signer_key: this._config.paymasterAddress,
+      respond_after: 'sent'
+    })
   }
 
   /** @private */

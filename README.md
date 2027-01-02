@@ -81,6 +81,8 @@ const config = {
 
 `signTransaction` does not support Kora paymasters with Lighthouse assertions enabled (`[kora.lighthouse]`). They add an instruction to the transaction before signing it, which invalidates the wallet's signature, so `signTransaction` throws an `AssertionError`. `sendTransaction` and `transfer` are not affected.
 
+`sendTransaction` and `transfer` return as soon as Kora has sent the transaction to the network and have its signature; they do not wait for confirmation. Use `waitForTransaction(hash)` to wait for the transaction to reach your desired commitment and check its `success` field. If the transaction already was sent but confirmation fails, the signature is still returned and the transaction can be looked up, avoiding a duplicate payment on retry.
+
 ### Fee Payment Buffer
 
 Kora quotes the fee with one oracle price and checks the payment against a fresh price when it signs the transaction, with no tolerance. If the price moves against the user in between, the transaction is rejected with `Insufficient token payment`. Set `paymentBufferBps` to pay a margin on top of the quote, so the payment still covers the fee at signing time:

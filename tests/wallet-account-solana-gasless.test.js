@@ -754,6 +754,21 @@ describe('WalletAccountSolanaGasless', () => {
         )
     })
 
+    test('should return the transaction signature once Kora has sent the transaction, without waiting for confirmation', async () => {
+        const result = await account.sendTransaction({
+          to: TEST_RECIPIENT_ADDRESS,
+          value: 1000000n
+        })
+
+        const [[request]] = mockPaymaster.signAndSendTransaction.mock.calls
+
+        expect(request).toEqual(expect.objectContaining({
+          signer_key: TEST_PAYMASTER_ADDRESS,
+          respond_after: 'sent'
+        }))
+        expect(result).toEqual({ hash: DUMMY_SIGNATURE, fee: 5000n })
+    })
+
     test('should broadcast an already-signed transaction', async () => {
       mockRpc.sendTransaction = jest.fn().mockReturnValue({
         send: jest.fn().mockResolvedValue('signed-broadcast-sig')
@@ -1343,6 +1358,22 @@ describe('WalletAccountSolanaGasless', () => {
           fee: 5000n
         })
         expect(mockPaymaster.signAndSendTransaction).toHaveBeenCalled()
+    })
+
+    test('should return the transfer signature once Kora has sent the transaction, without waiting for confirmation', async () => {
+        const result = await account.transfer({
+          token: TEST_PAYMASTER_TOKEN,
+          recipient: TEST_RECIPIENT_ADDRESS,
+          amount: 1000000n
+        })
+
+        const [[request]] = mockPaymaster.signAndSendTransaction.mock.calls
+
+        expect(request).toEqual(expect.objectContaining({
+          signer_key: TEST_PAYMASTER_ADDRESS,
+          respond_after: 'sent'
+        }))
+        expect(result).toEqual({ hash: DUMMY_SIGNATURE, fee: 5000n })
     })
   })
 
