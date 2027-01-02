@@ -206,6 +206,17 @@ export default class WalletAccountSolanaGasless extends WalletAccountReadOnlySol
     protected _isSignedTransaction(tx: SolanaTransaction | FullySignedTransaction): tx is FullySignedTransaction;
     /** @private */
     private static _areBytesEqual;
+    /**
+     * Asks the paymaster to co-sign and broadcast a wallet-signed transaction. `respond_after: 'sent'`
+     * makes Kora return the signature as soon as the RPC node accepts the transaction instead of
+     * waiting for confirmation, so a confirmation failure cannot leave the caller without a signature
+     * for a transaction that may already have been sent. Older Kora servers ignore the option.
+     *
+     * @private
+     * @param {string} encodedTransaction - The base64-encoded wire transaction to broadcast.
+     * @returns {Promise<{ signature: string }>} The transaction signature.
+     */
+    private _sendSignedTransaction;
     /** @private */
     private _signTransactionMessage;
     /** @private */
